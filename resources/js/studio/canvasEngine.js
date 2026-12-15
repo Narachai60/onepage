@@ -13,6 +13,7 @@ import {
 import {
     CUSTOM_PROPS,
     NEWSLETTER_BG_URL,
+    appUrl,
     PHOTO_COUNT_OPTIONS,
     buildDefaultFooterText,
     formatThaiDateBE,
@@ -723,7 +724,7 @@ export async function renderTemplateLayout(
     // =========================================================================
     // CANVAS DECORATIVE BACKGROUND (newsletter-bg.jpg)
     // =========================================================================
-    const bgImg = await loadFabricImageSafe(NEWSLETTER_BG_URL);
+    const bgImg = await loadFabricImageSafe(appUrl(NEWSLETTER_BG_URL));
     if (bgImg) {
         const bgScale = Math.max(width / (bgImg.width || 1), height / (bgImg.height || 1));
         bgImg.set({

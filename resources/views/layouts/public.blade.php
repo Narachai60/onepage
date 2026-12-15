@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script>window.APP_BASE_URL = @json(rtrim(url('/'), '/'));</script>
     <title>@yield('title', ($branding['hospital_name'] ?? 'Hospital Onepage'))</title>
 
     {{-- Thai Google Fonts: Sarabun, Prompt, Kanit, Noto Sans Thai --}}

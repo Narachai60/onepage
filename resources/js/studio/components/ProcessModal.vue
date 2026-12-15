@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import axios from 'axios';
+import { appUrl } from '../constants';
 import {
     X,
     Download,
@@ -129,7 +130,7 @@ async function submitToIt() {
             image_data: props.imageDataUrl,
         };
 
-        const { data } = await axios.post('/api/submissions', payload);
+        const { data } = await axios.post(appUrl('/api/submissions'), payload);
         submitResult.value = data;
         step.value = 'success';
     } catch (err) {
@@ -491,7 +492,7 @@ async function copyTrackingCode() {
 
                         <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
                             <a
-                                :href="submitResult.track_url || `/track?code=${encodeURIComponent(submitResult.tracking_code)}`"
+                                :href="submitResult.track_url || appUrl(`/track?code=${encodeURIComponent(submitResult.tracking_code)}`)"
                                 class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-heading font-semibold text-sm inline-flex items-center justify-center gap-2 transition"
                             >
                                 <ExternalLink class="w-4 h-4" />

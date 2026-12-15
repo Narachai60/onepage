@@ -15,6 +15,7 @@ import {
     getDimensionsForRatio,
     getTemplateKey,
     getTemplateTheme,
+    appUrl,
 } from './constants';
 import {
     createStudioCanvas,
@@ -449,7 +450,7 @@ onMounted(async () => {
     window.addEventListener('keydown', onKeyDown);
 
     try {
-        const { data } = await axios.get('/api/templates');
+        const { data } = await axios.get(appUrl('/api/templates'));
         const loaded = Array.isArray(data?.templates) && data.templates.length > 0
             ? data.templates
             : FALLBACK_TEMPLATES;

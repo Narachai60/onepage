@@ -34,6 +34,15 @@ export const PHOTO_COUNT_OPTIONS = [3, 4, 6, 8];
 
 export const NEWSLETTER_BG_URL = '/images/templates/newsletter-bg.jpg';
 
+export function appUrl(path) {
+    if (!path) return path;
+    if (/^(https?:|data:|blob:)/i.test(path)) return path;
+    const base = (typeof window !== 'undefined' && window.APP_BASE_URL)
+        ? String(window.APP_BASE_URL).replace(/\/+$/, '')
+        : '';
+    return `${base}/${String(path).replace(/^\/+/, '')}`;
+}
+
 export const THAI_FONTS = [
     { value: 'Prompt', label: 'Prompt (ทันสมัย/หัวข้อ)' },
     { value: 'Sarabun', label: 'Sarabun (ทางการ/อ่านง่าย)' },
@@ -299,7 +308,7 @@ export function getTemplateTheme(template) {
         accent: cfg.accent || cfg.accentColor || base.accent,
         surface: cfg.bg || cfg.background || base.surface,
         badge: cfg.ribbon_label || cfg.badge || cfg.header?.badgeText || base.badge,
-        bannerImage: cfg.banner_image || cfg.bannerImage || base.bannerImage,
+        bannerImage: appUrl(cfg.banner_image || cfg.bannerImage || base.bannerImage),
         hashtag: cfg.hashtag || base.defaults?.footer_text,
         defaultPhotoCount: PHOTO_COUNT_OPTIONS.includes(cfg.photo_count) ? cfg.photo_count : base.defaultPhotoCount,
     };

@@ -39,7 +39,7 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => '/storage',
+            'url' => rtrim((string) parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_PATH), '/').'/storage',
             'visibility' => 'public',
             'throw' => false,
         ],

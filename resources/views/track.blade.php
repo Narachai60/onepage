@@ -318,7 +318,7 @@ document.addEventListener('DOMContentLoaded', function () {
         window.history.replaceState({}, '', url.toString());
 
         try {
-            const resp = await fetch(`/api/submissions/track/${encodeURIComponent(cleanCode)}`, {
+            const resp = await fetch(`{{ url('/api/submissions/track') }}/${encodeURIComponent(cleanCode)}`, {
                 headers: { 'Accept': 'application/json' },
             });
             const data = await resp.json();
