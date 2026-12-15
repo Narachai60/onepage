@@ -313,33 +313,19 @@ function onExtraFileChange(e) {
                     </h2>
                 </div>
 
-                <!-- Issue No. + Thai Date row -->
-                <div class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label class="block text-[11px] font-medium text-slate-600 mb-1">
-                            ฉบับที่ (Issue No.)
-                        </label>
-                        <input
-                            type="text"
-                            :value="content.issue_number"
-                            @input="handleFieldInput('issue_number', $event.target.value)"
-                            placeholder="1/2570"
-                            class="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition"
-                        >
-                    </div>
-                    <div>
-                        <label class="flex items-center gap-1 text-[11px] font-medium text-slate-600 mb-1">
-                            <Calendar class="w-3 h-3 text-teal-600" />
-                            <span>วันที่ (พ.ศ.)</span>
-                        </label>
-                        <input
-                            type="text"
-                            :value="content.publish_date"
-                            @input="handleFieldInput('publish_date', $event.target.value)"
-                            placeholder="15 ธันวาคม 2569"
-                            class="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition"
-                        >
-                    </div>
+                <!-- Thai Date -->
+                <div>
+                    <label class="flex items-center gap-1 text-[11px] font-medium text-slate-600 mb-1">
+                        <Calendar class="w-3 h-3 text-teal-600" />
+                        <span>วันที่ (พ.ศ.)</span>
+                    </label>
+                    <input
+                        type="text"
+                        :value="content.publish_date"
+                        @input="handleFieldInput('publish_date', $event.target.value)"
+                        placeholder="15 ธันวาคม 2569"
+                        class="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition"
+                    >
                 </div>
 
                 <!-- Ribbon Title + Department Pill row -->

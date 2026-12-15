@@ -800,10 +800,10 @@ export async function renderTemplateLayout(
     );
 
     // --- Left Seal / Logo (Circular Double-Ring White + Dark-Green Emblem) ---
-    const sealD = Math.round(headerH * 0.54);
+    const sealD = Math.round(headerH * 0.62);
     const sealR = sealD / 2;
     const sealCx = padX + sealR + Math.round(6 * scaleFactor);
-    const sealCy = Math.round(headerH * 0.10) + sealR;
+    const sealCy = Math.round(headerH * 0.50);
 
     const outerWhiteR = sealR + Math.round(5 * scaleFactor);
     addObj(
@@ -897,55 +897,6 @@ export async function renderTemplateLayout(
         );
     }
 
-    // --- Left Issue Number Strip (White horizontal pill beneath emblem, bold red text) ---
-    const issuePillW = Math.round(Math.max(sealD * 1.12, 154 * scaleFactor));
-    const issuePillH = Math.round(headerH * 0.165);
-    const issuePillLeft = Math.max(Math.round(padX * 0.65), Math.round(sealCx - issuePillW / 2));
-    const issuePillTop = Math.min(
-        headerH - issuePillH - Math.round(12 * scaleFactor),
-        Math.round(sealCy + outerWhiteR + 8 * scaleFactor)
-    );
-
-    addObj(
-        new Rect({
-            left: issuePillLeft,
-            top: issuePillTop,
-            width: issuePillW,
-            height: issuePillH,
-            rx: issuePillH / 2,
-            ry: issuePillH / 2,
-            fill: '#FFFFFF',
-            stroke: theme.primary,
-            strokeWidth: Math.max(1.5, Math.round(2 * scaleFactor)),
-            shadow: new Shadow({
-                color: 'rgba(15, 23, 42, 0.2)',
-                blur: Math.round(8 * scaleFactor),
-                offsetX: 0,
-                offsetY: Math.round(2 * scaleFactor),
-            }),
-            studioRole: 'issue_strip_bg',
-        })
-    );
-
-    const issueTextStr = formatIssueLabel(content?.issue_number);
-    let issueFontSize = Math.round(Math.min(20 * scaleFactor, issuePillH * 0.54));
-    const issueTextObj = new FabricText(issueTextStr, {
-        left: issuePillLeft + issuePillW / 2,
-        top: issuePillTop + issuePillH / 2,
-        originX: 'center',
-        originY: 'center',
-        fontFamily: 'Prompt',
-        fontSize: issueFontSize,
-        fontWeight: '700',
-        fill: '#DC2626',
-        studioRole: 'issue_number',
-    });
-    while (issueTextObj.width > issuePillW - Math.round(20 * scaleFactor) && issueFontSize > Math.round(12 * scaleFactor)) {
-        issueFontSize -= 1;
-        issueTextObj.set({ fontSize: issueFontSize });
-    }
-    addObj(issueTextObj);
-
     // --- Right Circular Gold Ornate Director Frame + Angled Nameplate ---
     let rightSafeEdge = width - padX;
     if (showDirector) {
@@ -965,7 +916,7 @@ export async function renderTemplateLayout(
     }
 
     // --- Center Title & Angled Parallelogram Ribbon ---
-    const leftSafeEdge = Math.max(sealCx + outerWhiteR, issuePillLeft + issuePillW) + Math.round(16 * scaleFactor);
+    const leftSafeEdge = sealCx + outerWhiteR + Math.round(16 * scaleFactor);
     const centerZoneW = Math.max(220, rightSafeEdge - leftSafeEdge);
     const centerCx = leftSafeEdge + centerZoneW / 2;
 
