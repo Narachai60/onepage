@@ -10,6 +10,7 @@ import {
     FALLBACK_TEMPLATES,
     PHOTO_COUNT_OPTIONS,
     TEMPLATE_THEMES,
+    buildDefaultFooterContact,
     buildDefaultFooterText,
     formatThaiDateBE,
     getDimensionsForRatio,
@@ -24,6 +25,7 @@ import {
     formatHighlightText,
     renderTemplateLayout,
     syncRoleText,
+    syncDirectorPhotoPosition,
     addFreeformText,
     addFreeformShape,
     addFreeformImage,
@@ -54,6 +56,7 @@ const photos = ref(['', '', '', '', '', '', '', '']);
 // Director Portrait Block state
 const showDirector = ref(true);
 const directorPhotoUrl = ref(props.initialBranding?.director_photo_url || '');
+const directorPhotoPos = reactive({ x: 0, y: 12, zoom: 100 });
 
 const content = reactive({
     issue_number: '1/2570',
@@ -70,6 +73,7 @@ const content = reactive({
     director_name: props.initialBranding?.director_name || 'นพ.สมชาย ใจดี',
     director_title: props.initialBranding?.director_title || 'ผู้อำนวยการโรงพยาบาลแม่วงก์',
     footer_text: buildDefaultFooterText(props.initialBranding),
+    footer_contact: buildDefaultFooterContact(props.initialBranding),
 });
 
 // Track whether user has manually edited title/body so switching templates feels smart
@@ -196,6 +200,7 @@ async function applyTemplateLayout() {
             photoCount: photoCount.value,
             showDirector: showDirector.value,
             directorPhotoUrl: directorPhotoUrl.value,
+            directorPhotoPos: { ...directorPhotoPos },
             isLocked: isLocked.value,
         });
 
@@ -305,6 +310,7 @@ function handleUpdateContent({ field, value }) {
         director_name: 'director_name',
         director_title: 'director_title',
         footer_text: 'footer_text',
+        footer_contact: 'footer_contact',
     };
 
     if (field === 'donor_name' || field === 'donation_item' || field === 'position_info' || field === 'schedule_info') {
@@ -319,6 +325,13 @@ async function handleAddFreeformImage(dataUrl) {
     await addFreeformImage(fabricCanvas, dataUrl);
     readSelectedObjectProps();
     pushHistory();
+}
+
+function handleUpdateDirectorPhotoPos(pos) {
+    directorPhotoPos.x = Number(pos?.x ?? 0);
+    directorPhotoPos.y = Number(pos?.y ?? 12);
+    directorPhotoPos.zoom = Number(pos?.zoom ?? 100);
+    syncDirectorPhotoPosition(fabricCanvas, directorPhotoPos);
 }
 
 function handleAddText() {
@@ -586,7 +599,9 @@ onBeforeUnmount(() => {
                     :photo-count="photoCount"
                     :show-director="showDirector"
                     :director-photo-url="directorPhotoUrl"
+                    :director-photo-pos="directorPhotoPos"
                     :is-locked="isLocked"
+                    @update-director-photo-pos="handleUpdateDirectorPhotoPos"
                     @select-template="handleSelectTemplate"
                     @change-ratio="handleChangeRatio"
                     @update-content="handleUpdateContent"

@@ -15,6 +15,7 @@ import {
     NEWSLETTER_BG_URL,
     appUrl,
     PHOTO_COUNT_OPTIONS,
+    buildDefaultFooterContact,
     buildDefaultFooterText,
     formatThaiDateBE,
     getDimensionsForRatio,
@@ -134,6 +135,7 @@ export function extractTemplateDefaults(template, branding = {}) {
         director_name: branding?.director_name || 'นพ.สมชาย ใจดี',
         director_title: branding?.director_title || `ผู้อำนวยการ${hospName}`,
         footer_text: d.footer_text || buildDefaultFooterText(branding),
+        footer_contact: buildDefaultFooterContact(branding),
     };
 }
 
@@ -433,7 +435,7 @@ async function drawPhotoCollageBlock(canvas, { left, top, width, height, photoCo
  */
 async function drawHeaderDirectorBadge(
     canvas,
-    { dirCx, headerH, dirZoneW, content, directorPhotoUrl, theme, scaleFactor, isLocked }
+    { dirCx, headerH, dirZoneW, content, directorPhotoUrl, directorPhotoPos = { x: 0, y: 12, zoom: 100 }, theme, scaleFactor, isLocked }
 ) {
     const addObj = (obj) => {
         obj.set({ isTemplateBlock: true });
@@ -505,14 +507,18 @@ async function drawHeaderDirectorBadge(
 
     if (portraitImg) {
         const diameter = avatarR * 2;
-        const coverScale = Math.max(diameter / (portraitImg.width || 1), diameter / (portraitImg.height || 1));
+        const baseCoverScale = Math.max(diameter / (portraitImg.width || 1), diameter / (portraitImg.height || 1));
+        const zoomFactor = Math.max(0.7, Math.min(2.2, (directorPhotoPos?.zoom ?? 100) / 100));
+        const finalScale = baseCoverScale * zoomFactor;
+        const offsetX = ((directorPhotoPos?.x ?? 0) / 100) * diameter;
+        const offsetY = ((directorPhotoPos?.y ?? 12) / 100) * diameter;
         portraitImg.set({
-            left: dirCx,
-            top: dirCy,
+            left: dirCx + offsetX,
+            top: dirCy + offsetY,
             originX: 'center',
             originY: 'center',
-            scaleX: coverScale,
-            scaleY: coverScale,
+            scaleX: finalScale,
+            scaleY: finalScale,
             clipPath: new Circle({
                 left: dirCx - avatarR,
                 top: dirCy - avatarR,
@@ -520,6 +526,10 @@ async function drawHeaderDirectorBadge(
                 absolutePositioned: true,
             }),
             studioRole: 'director_photo',
+            _dirBaseCx: dirCx,
+            _dirBaseCy: dirCy,
+            _dirBaseScale: baseCoverScale,
+            _dirDiameter: diameter,
         });
         addObj(portraitImg);
     } else {
@@ -697,6 +707,7 @@ export async function renderTemplateLayout(
         photoCount = 4,
         showDirector = true,
         directorPhotoUrl = '',
+        directorPhotoPos = { x: 0, y: 12, zoom: 100 },
         isLocked = true,
     }
 ) {
@@ -748,7 +759,7 @@ export async function renderTemplateLayout(
 
     const padX = Math.round((isLandscape ? 52 : 38) * scaleFactor);
     const headerH = Math.round(height * (isLandscape ? 0.215 : isSquare ? 0.215 : isTall ? 0.20 : 0.21));
-    const footerH = Math.round((isLandscape ? 64 : isSquare ? 64 : isTall ? 84 : 74) * scaleFactor);
+    const footerH = Math.round((isLandscape ? 82 : isSquare ? 82 : isTall ? 108 : 94) * scaleFactor);
 
     // =========================================================================
     // BLOCK 1 — OFFICIAL MOPH NEWSLETTER HEADER BANNER (~21% height)
@@ -908,6 +919,7 @@ export async function renderTemplateLayout(
             dirZoneW,
             content,
             directorPhotoUrl,
+            directorPhotoPos,
             theme,
             scaleFactor,
             isLocked,
@@ -1240,8 +1252,8 @@ export async function renderTemplateLayout(
 
     const footerPadX = Math.round(28 * scaleFactor);
     const footerAvailW = width - footerPadX * 2;
-    let footerFontSize = Math.round((isSquare ? 21 : isTall ? 26 : 23) * scaleFactor);
-    const minFooterFontSize = Math.round(14 * scaleFactor);
+    let footerFontSize = Math.round((isSquare ? 19 : isTall ? 24 : 21) * scaleFactor);
+    const minFooterFontSize = Math.round(13 * scaleFactor);
 
     const footerTextObj = new Textbox(content?.footer_text || buildDefaultFooterText(branding), {
         left: footerPadX,
@@ -1261,12 +1273,68 @@ export async function renderTemplateLayout(
         footerTextObj.set({ fontSize: footerFontSize });
         footerTextObj.initDimensions();
     }
-    const innerFooterH = footerH - footerAccentH;
-    footerTextObj.set({
-        top: footerTop + footerAccentH + Math.round((innerFooterH - footerTextObj.height) / 2),
+
+    const contactStr = (content?.footer_contact ?? buildDefaultFooterContact(branding)).trim();
+    let contactFontSize = Math.round((isSquare ? 15.5 : isTall ? 19 : 17) * scaleFactor);
+    const minContactFontSize = Math.round(11 * scaleFactor);
+
+    const footerContactObj = new Textbox(contactStr, {
+        left: footerPadX,
+        top: footerTop + footerAccentH,
+        width: footerAvailW,
+        fontFamily: 'Sarabun',
+        fontSize: contactFontSize,
+        fontWeight: '600',
+        fill: '#DCFCE7',
+        textAlign: 'center',
+        splitByGrapheme: true,
+        studioRole: 'footer_contact',
     });
+
+    while (footerContactObj.textLines && footerContactObj.textLines.length > 1 && contactFontSize > minContactFontSize) {
+        contactFontSize -= 1;
+        footerContactObj.set({ fontSize: contactFontSize });
+        footerContactObj.initDimensions();
+    }
+
+    const innerFooterH = footerH - footerAccentH;
+    const lineGap = Math.round(6 * scaleFactor);
+    const totalLinesH = contactStr
+        ? footerTextObj.height + lineGap + footerContactObj.height
+        : footerTextObj.height;
+    const startFooterY = footerTop + footerAccentH + Math.max(Math.round(6 * scaleFactor), Math.round((innerFooterH - totalLinesH) / 2));
+
+    footerTextObj.set({ top: startFooterY });
     addObj(footerTextObj);
 
+    if (contactStr) {
+        footerContactObj.set({ top: startFooterY + Math.round(footerTextObj.height) + lineGap });
+        addObj(footerContactObj);
+    }
+
+    canvas.requestRenderAll();
+}
+
+/**
+ * Update Director portrait position & zoom inside the circular gold frame in real time.
+ */
+export function syncDirectorPhotoPosition(canvas, pos = { x: 0, y: 12, zoom: 100 }) {
+    if (!canvas) return;
+    const target = canvas.getObjects().find((o) => o.studioRole === 'director_photo');
+    if (!target || target._dirBaseCx == null) return;
+
+    const zoomFactor = Math.max(0.7, Math.min(2.2, (pos?.zoom ?? 100) / 100));
+    const finalScale = target._dirBaseScale * zoomFactor;
+    const offsetX = ((pos?.x ?? 0) / 100) * target._dirDiameter;
+    const offsetY = ((pos?.y ?? 12) / 100) * target._dirDiameter;
+
+    target.set({
+        left: target._dirBaseCx + offsetX,
+        top: target._dirBaseCy + offsetY,
+        scaleX: finalScale,
+        scaleY: finalScale,
+    });
+    target.setCoords();
     canvas.requestRenderAll();
 }
 

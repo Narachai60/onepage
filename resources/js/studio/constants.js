@@ -327,12 +327,16 @@ export function buildDefaultFooterText(branding = {}) {
     if (hospName.includes('แม่วงก์')) {
         return '#โรงพยาบาลแม่วงก์  #คนแม่วงก์สุขภาพดี';
     }
-    const parts = [`#${hospName}`];
-    if (branding?.hospital_phone) {
-        parts.push(`โทร. ${branding.hospital_phone}`);
-    }
-    if (branding?.hospital_facebook) {
-        parts.push(`FB: ${branding.hospital_facebook}`);
-    }
-    return parts.join('  |  ');
+    return `#${hospName}`;
+}
+
+export const DEFAULT_FOOTER_CONTACT = 'โทร : 056238012 ในเวลาราชการ  |  website : mwg.moph.go.th  |  fb : โรงพยาบาลแม่วงก์';
+
+export function buildDefaultFooterContact(branding = {}) {
+    const rawPhone = (branding?.hospital_phone || '').trim();
+    const phone = (!rawPhone || rawPhone === '056-238-000') ? '056238012' : rawPhone;
+    const rawWeb = (branding?.hospital_website || '').trim().replace(/^https?:\/\//i, '');
+    const website = (!rawWeb || rawWeb === 'www.maewonghospital.go.th') ? 'mwg.moph.go.th' : rawWeb;
+    const fb = (branding?.hospital_facebook || branding?.hospital_name || 'โรงพยาบาลแม่วงก์').trim();
+    return `โทร : ${phone} ในเวลาราชการ  |  website : ${website}  |  fb : ${fb}`;
 }

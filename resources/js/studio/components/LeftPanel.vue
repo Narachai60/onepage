@@ -15,7 +15,9 @@ import {
     Images,
     Hash,
     Building2,
+    RotateCcw,
 } from 'lucide-vue-next';
+import ThaiDatePicker from './ThaiDatePicker.vue';
 import { ASPECT_RATIOS, PHOTO_COUNT_OPTIONS, getTemplateKey, getTemplateTheme } from '../constants';
 
 const props = defineProps({
@@ -27,6 +29,7 @@ const props = defineProps({
     photoCount: { type: Number, default: 4 },
     showDirector: { type: Boolean, default: true },
     directorPhotoUrl: { type: String, default: '' },
+    directorPhotoPos: { type: Object, default: () => ({ x: 0, y: 12, zoom: 100 }) },
     isLocked: { type: Boolean, default: true },
 });
 
@@ -40,6 +43,7 @@ const emit = defineEmits([
     'toggle-director',
     'set-director-photo',
     'remove-director-photo',
+    'update-director-photo-pos',
     'add-freeform-image',
 ]);
 
@@ -313,19 +317,17 @@ function onExtraFileChange(e) {
                     </h2>
                 </div>
 
-                <!-- Thai Date -->
+                <!-- Thai Datepicker (พ.ศ.) -->
                 <div>
                     <label class="flex items-center gap-1 text-[11px] font-medium text-slate-600 mb-1">
                         <Calendar class="w-3 h-3 text-teal-600" />
-                        <span>วันที่ (พ.ศ.)</span>
+                        <span>วันที่ (ปฏิทิน พ.ศ.)</span>
                     </label>
-                    <input
-                        type="text"
-                        :value="content.publish_date"
-                        @input="handleFieldInput('publish_date', $event.target.value)"
+                    <ThaiDatePicker
+                        :model-value="content.publish_date"
                         placeholder="15 ธันวาคม 2569"
-                        class="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition"
-                    >
+                        @update:model-value="handleFieldInput('publish_date', $event)"
+                    />
                 </div>
 
                 <!-- Ribbon Title + Department Pill row -->
@@ -510,6 +512,68 @@ function onExtraFileChange(e) {
                         </div>
                     </div>
 
+                    <!-- Director Photo Position & Zoom Controls -->
+                    <div v-if="directorPhotoUrl" class="p-2.5 rounded-lg bg-white border border-slate-200/80 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-semibold text-slate-700">ปรับตำแหน่งรูป ผอ. ในกรอบ</span>
+                            <button
+                                type="button"
+                                @click="$emit('update-director-photo-pos', { x: 0, y: 12, zoom: 100 })"
+                                class="text-[10px] font-medium text-teal-700 hover:text-teal-800 inline-flex items-center gap-0.5"
+                            >
+                                <RotateCcw class="w-3 h-3" />
+                                <span>รีเซ็ต</span>
+                            </button>
+                        </div>
+                        <div class="space-y-1.5">
+                            <div>
+                                <div class="flex justify-between text-[10px] text-slate-500 mb-0.5">
+                                    <span>เลื่อนขึ้น-ลง (กันหัวขาด)</span>
+                                    <span class="font-mono font-semibold text-slate-700">{{ directorPhotoPos.y }}%</span>
+                                </div>
+                                <input
+                                    type="range"
+                                    min="-60"
+                                    max="60"
+                                    step="1"
+                                    :value="directorPhotoPos.y"
+                                    @input="$emit('update-director-photo-pos', { ...directorPhotoPos, y: Number($event.target.value) })"
+                                    class="w-full h-1.5 accent-teal-600 cursor-pointer"
+                                >
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[10px] text-slate-500 mb-0.5">
+                                    <span>เลื่อนซ้าย-ขวา</span>
+                                    <span class="font-mono font-semibold text-slate-700">{{ directorPhotoPos.x }}%</span>
+                                </div>
+                                <input
+                                    type="range"
+                                    min="-60"
+                                    max="60"
+                                    step="1"
+                                    :value="directorPhotoPos.x"
+                                    @input="$emit('update-director-photo-pos', { ...directorPhotoPos, x: Number($event.target.value) })"
+                                    class="w-full h-1.5 accent-teal-600 cursor-pointer"
+                                >
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[10px] text-slate-500 mb-0.5">
+                                    <span>ซูมเข้า-ออก</span>
+                                    <span class="font-mono font-semibold text-slate-700">{{ directorPhotoPos.zoom }}%</span>
+                                </div>
+                                <input
+                                    type="range"
+                                    min="80"
+                                    max="200"
+                                    step="2"
+                                    :value="directorPhotoPos.zoom"
+                                    @input="$emit('update-director-photo-pos', { ...directorPhotoPos, zoom: Number($event.target.value) })"
+                                    class="w-full h-1.5 accent-teal-600 cursor-pointer"
+                                >
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="space-y-2">
                         <div>
                             <label class="block text-[11px] font-medium text-slate-600 mb-1">
@@ -549,13 +613,25 @@ function onExtraFileChange(e) {
                 </div>
                 <div>
                     <label class="block text-[11px] font-medium text-slate-600 mb-1">
-                        ข้อความแฮชแท็กหรือช่องทางติดต่อท้ายภาพ
+                        บรรทัดที่ 1 : แฮชแท็กท้ายภาพ
                     </label>
                     <input
                         type="text"
                         :value="content.footer_text"
                         @input="handleFieldInput('footer_text', $event.target.value)"
                         placeholder="#โรงพยาบาลแม่วงก์  #คนแม่วงก์สุขภาพดี"
+                        class="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition"
+                    >
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-600 mb-1">
+                        บรรทัดที่ 2 : ข้อมูลติดต่อ (Footer)
+                    </label>
+                    <input
+                        type="text"
+                        :value="content.footer_contact"
+                        @input="handleFieldInput('footer_contact', $event.target.value)"
+                        placeholder="โทร : 056238012 ในเวลาราชการ  |  website : mwg.moph.go.th  |  fb : โรงพยาบาลแม่วงก์"
                         class="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition"
                     >
                 </div>
