@@ -16,6 +16,7 @@ import {
     Hash,
     Building2,
     RotateCcw,
+    SlidersHorizontal,
 } from 'lucide-vue-next';
 import ThaiDatePicker from './ThaiDatePicker.vue';
 import { ASPECT_RATIOS, PHOTO_COUNT_OPTIONS, getTemplateKey, getTemplateTheme } from '../constants';
@@ -26,6 +27,7 @@ const props = defineProps({
     aspectRatio: { type: String, default: '4:5' },
     content: { type: Object, required: true },
     photos: { type: Array, default: () => ['', '', '', '', '', '', '', ''] },
+    photoPositions: { type: Array, default: () => Array.from({ length: 8 }, () => ({ x: 0, y: 0, zoom: 100 })) },
     photoCount: { type: Number, default: 4 },
     showDirector: { type: Boolean, default: true },
     directorPhotoUrl: { type: String, default: '' },
@@ -40,6 +42,7 @@ const emit = defineEmits([
     'change-photo-count',
     'set-photo',
     'remove-photo',
+    'update-photo-pos',
     'toggle-director',
     'set-director-photo',
     'remove-director-photo',
@@ -50,6 +53,17 @@ const emit = defineEmits([
 const directorFileInput = ref(null);
 const extraFileInput = ref(null);
 const draggingSlot = ref(-1);
+const activePhotoAdjustIndex = ref(-1);
+
+const activePhotoPos = computed(() => {
+    const idx = activePhotoAdjustIndex.value;
+    if (idx < 0 || !props.photos?.[idx]) return null;
+    return props.photoPositions?.[idx] || { x: 0, y: 0, zoom: 100 };
+});
+
+function toggleAdjustPhoto(idx) {
+    activePhotoAdjustIndex.value = activePhotoAdjustIndex.value === idx ? -1 : idx;
+}
 
 const activeTemplateKey = computed(() => getTemplateKey(props.selectedTemplate));
 
@@ -295,15 +309,105 @@ function onExtraFileChange(e) {
                             </div>
                         </label>
 
-                        <button
-                            v-if="slot.url"
-                            type="button"
-                            @click.stop="$emit('remove-photo', slot.index)"
-                            class="absolute top-1 right-1 p-1 rounded-lg bg-rose-600/90 hover:bg-rose-700 text-white shadow-xs transition"
-                            title="ลบรูปนี้"
-                        >
-                            <Trash2 class="w-3 h-3" />
-                        </button>
+                        <div v-if="slot.url" class="absolute top-1 right-1 flex items-center gap-1">
+                            <button
+                                type="button"
+                                @click.stop="toggleAdjustPhoto(slot.index)"
+                                class="p-1 rounded-lg shadow-xs transition"
+                                :class="
+                                    activePhotoAdjustIndex === slot.index
+                                        ? 'bg-teal-700 text-white'
+                                        : 'bg-slate-900/75 hover:bg-teal-700 text-white'
+                                "
+                                title="ปรับตำแหน่ง / ซูมรูปนี้"
+                            >
+                                <SlidersHorizontal class="w-3 h-3" />
+                            </button>
+                            <button
+                                type="button"
+                                @click.stop="if (activePhotoAdjustIndex === slot.index) activePhotoAdjustIndex = -1; $emit('remove-photo', slot.index)"
+                                class="p-1 rounded-lg bg-rose-600/90 hover:bg-rose-700 text-white shadow-xs transition"
+                                title="ลบรูปนี้"
+                            >
+                                <Trash2 class="w-3 h-3" />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Per-Photo Position & Zoom Controls -->
+                <div
+                    v-if="activePhotoAdjustIndex >= 0 && activePhotoPos"
+                    class="p-2.5 rounded-xl bg-teal-50/60 border border-teal-200/80 space-y-2"
+                >
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-semibold text-teal-900">
+                            ปรับตำแหน่งรูปที่ {{ activePhotoAdjustIndex + 1 }} ในกรอบ
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <button
+                                type="button"
+                                @click="$emit('update-photo-pos', { index: activePhotoAdjustIndex, pos: { x: 0, y: 0, zoom: 100 } })"
+                                class="text-[10px] font-medium text-teal-700 hover:text-teal-900 inline-flex items-center gap-0.5"
+                            >
+                                <RotateCcw class="w-3 h-3" />
+                                <span>รีเซ็ต</span>
+                            </button>
+                            <button
+                                type="button"
+                                @click="activePhotoAdjustIndex = -1"
+                                class="text-[10px] font-medium text-slate-500 hover:text-slate-700"
+                            >
+                                ปิด
+                            </button>
+                        </div>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div>
+                            <div class="flex justify-between text-[10px] text-slate-600 mb-0.5">
+                                <span>เลื่อนขึ้น-ลง (กันหัวขาด)</span>
+                                <span class="font-mono font-semibold text-slate-800">{{ activePhotoPos.y }}%</span>
+                            </div>
+                            <input
+                                type="range"
+                                min="-60"
+                                max="60"
+                                step="1"
+                                :value="activePhotoPos.y"
+                                @input="$emit('update-photo-pos', { index: activePhotoAdjustIndex, pos: { ...activePhotoPos, y: Number($event.target.value) } })"
+                                class="w-full h-1.5 accent-teal-600 cursor-pointer"
+                            >
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[10px] text-slate-600 mb-0.5">
+                                <span>เลื่อนซ้าย-ขวา</span>
+                                <span class="font-mono font-semibold text-slate-800">{{ activePhotoPos.x }}%</span>
+                            </div>
+                            <input
+                                type="range"
+                                min="-60"
+                                max="60"
+                                step="1"
+                                :value="activePhotoPos.x"
+                                @input="$emit('update-photo-pos', { index: activePhotoAdjustIndex, pos: { ...activePhotoPos, x: Number($event.target.value) } })"
+                                class="w-full h-1.5 accent-teal-600 cursor-pointer"
+                            >
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[10px] text-slate-600 mb-0.5">
+                                <span>ซูมเข้า-ออก</span>
+                                <span class="font-mono font-semibold text-slate-800">{{ activePhotoPos.zoom }}%</span>
+                            </div>
+                            <input
+                                type="range"
+                                min="80"
+                                max="200"
+                                step="2"
+                                :value="activePhotoPos.zoom"
+                                @input="$emit('update-photo-pos', { index: activePhotoAdjustIndex, pos: { ...activePhotoPos, zoom: Number($event.target.value) } })"
+                                class="w-full h-1.5 accent-teal-600 cursor-pointer"
+                            >
+                        </div>
                     </div>
                 </div>
             </section>

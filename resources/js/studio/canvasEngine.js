@@ -165,7 +165,7 @@ export function formatHighlightText(templateKey, content) {
 /**
  * Draw a single rounded photo slot (with cover-fit cropped image OR crisp numbered placeholder).
  */
-async function drawPhotoSlot(canvas, { left, top, width, height, radius, imageUrl, label, theme, scaleFactor, isLocked, index }) {
+async function drawPhotoSlot(canvas, { left, top, width, height, radius, imageUrl, photoPos = { x: 0, y: 0, zoom: 100 }, label, theme, scaleFactor, isLocked, index }) {
     const addObj = (obj) => {
         obj.set({ isTemplateBlock: true });
         styleControl(obj, isLocked);
@@ -196,13 +196,19 @@ async function drawPhotoSlot(canvas, { left, top, width, height, radius, imageUr
         );
 
         const coverScale = Math.max(width / (img.width || 1), height / (img.height || 1));
+        const zoomFactor = Math.max(0.8, Math.min(2.2, (photoPos?.zoom ?? 100) / 100));
+        const finalScale = coverScale * zoomFactor;
+        const baseCx = left + width / 2;
+        const baseCy = top + height / 2;
+        const offsetX = ((photoPos?.x ?? 0) / 100) * width;
+        const offsetY = ((photoPos?.y ?? 0) / 100) * height;
         img.set({
-            left: left + width / 2,
-            top: top + height / 2,
+            left: baseCx + offsetX,
+            top: baseCy + offsetY,
             originX: 'center',
             originY: 'center',
-            scaleX: coverScale,
-            scaleY: coverScale,
+            scaleX: finalScale,
+            scaleY: finalScale,
             clipPath: new Rect({
                 left,
                 top,
@@ -213,6 +219,11 @@ async function drawPhotoSlot(canvas, { left, top, width, height, radius, imageUr
                 absolutePositioned: true,
             }),
             studioRole: `photo_img_${index}`,
+            _slotBaseCx: baseCx,
+            _slotBaseCy: baseCy,
+            _slotBaseScale: coverScale,
+            _slotW: width,
+            _slotH: height,
         });
         addObj(img);
 
@@ -316,7 +327,7 @@ async function drawPhotoSlot(canvas, { left, top, width, height, radius, imageUr
 /**
  * Draw the Multi-Photo Activity Grid (1, 2, 3, 4, 6, or 8 photos).
  */
-async function drawPhotoCollageBlock(canvas, { left, top, width, height, photoCount, photos, isLandscape, theme, scaleFactor, isLocked }) {
+async function drawPhotoCollageBlock(canvas, { left, top, width, height, photoCount, photos, photoPositions = [], isLandscape, theme, scaleFactor, isLocked }) {
     const count = PHOTO_COUNT_OPTIONS.includes(photoCount) ? photoCount : 4;
     const photoGap = Math.round((count >= 6 ? 10 : 12) * scaleFactor);
     const radius = Math.round(14 * scaleFactor);
@@ -431,6 +442,7 @@ async function drawPhotoCollageBlock(canvas, { left, top, width, height, photoCo
             ...slots[i],
             radius,
             imageUrl: photos?.[i] || '',
+            photoPos: photoPositions?.[i] || { x: 0, y: 0, zoom: 100 },
             theme,
             scaleFactor,
             isLocked,
@@ -713,6 +725,7 @@ export async function renderTemplateLayout(
         content = {},
         branding = {},
         photos = ['', '', '', '', '', '', '', ''],
+        photoPositions = [],
         photoCount = 4,
         showDirector = true,
         directorPhotoUrl = '',
@@ -1068,6 +1081,7 @@ export async function renderTemplateLayout(
         height: photoBlockH,
         photoCount,
         photos,
+        photoPositions,
         isLandscape,
         theme,
         scaleFactor,
@@ -1340,6 +1354,29 @@ export function syncDirectorPhotoPosition(canvas, pos = { x: 0, y: 12, zoom: 100
     target.set({
         left: target._dirBaseCx + offsetX,
         top: target._dirBaseCy + offsetY,
+        scaleX: finalScale,
+        scaleY: finalScale,
+    });
+    target.setCoords();
+    canvas.requestRenderAll();
+}
+
+/**
+ * Update an uploaded activity photo's position & zoom inside its rounded frame in real time.
+ */
+export function syncActivityPhotoPosition(canvas, index, pos = { x: 0, y: 0, zoom: 100 }) {
+    if (!canvas) return;
+    const target = canvas.getObjects().find((o) => o.studioRole === `photo_img_${index + 1}`);
+    if (!target || target._slotBaseCx == null) return;
+
+    const zoomFactor = Math.max(0.8, Math.min(2.2, (pos?.zoom ?? 100) / 100));
+    const finalScale = target._slotBaseScale * zoomFactor;
+    const offsetX = ((pos?.x ?? 0) / 100) * target._slotW;
+    const offsetY = ((pos?.y ?? 0) / 100) * target._slotH;
+
+    target.set({
+        left: target._slotBaseCx + offsetX,
+        top: target._slotBaseCy + offsetY,
         scaleX: finalScale,
         scaleY: finalScale,
     });

@@ -26,6 +26,7 @@ import {
     renderTemplateLayout,
     syncRoleText,
     syncDirectorPhotoPosition,
+    syncActivityPhotoPosition,
     addFreeformText,
     addFreeformShape,
     addFreeformImage,
@@ -49,9 +50,10 @@ const bgColor = ref('#F8FAFC');
 const isLocked = ref(false); // Freeform customization enabled by default
 const mobileTab = ref('canvas'); // 'left' | 'canvas' | 'right'
 
-// Multi-Photo Activity Grid state (3, 4, 6, or 8 photos)
+// Multi-Photo Activity Grid state (1, 2, 3, 4, 6, or 8 photos)
 const photoCount = ref(4);
 const photos = ref(['', '', '', '', '', '', '', '']);
+const photoPositions = ref(Array.from({ length: 8 }, () => ({ x: 0, y: 0, zoom: 100 })));
 
 // Director Portrait Block state
 const showDirector = ref(true);
@@ -197,6 +199,7 @@ async function applyTemplateLayout() {
             content,
             branding: branding.value,
             photos: photos.value,
+            photoPositions: photoPositions.value,
             photoCount: photoCount.value,
             showDirector: showDirector.value,
             directorPhotoUrl: directorPhotoUrl.value,
@@ -255,6 +258,9 @@ async function handleSetPhoto({ index, dataUrl }) {
     const next = [...photos.value];
     next[index] = dataUrl;
     photos.value = next;
+    const nextPos = [...photoPositions.value];
+    nextPos[index] = { x: 0, y: 0, zoom: 100 };
+    photoPositions.value = nextPos;
     await applyTemplateLayout();
 }
 
@@ -332,6 +338,17 @@ function handleUpdateDirectorPhotoPos(pos) {
     directorPhotoPos.y = Number(pos?.y ?? 12);
     directorPhotoPos.zoom = Number(pos?.zoom ?? 100);
     syncDirectorPhotoPosition(fabricCanvas, directorPhotoPos);
+}
+
+function handleUpdatePhotoPos({ index, pos }) {
+    const nextPos = [...photoPositions.value];
+    nextPos[index] = {
+        x: Number(pos?.x ?? 0),
+        y: Number(pos?.y ?? 0),
+        zoom: Number(pos?.zoom ?? 100),
+    };
+    photoPositions.value = nextPos;
+    syncActivityPhotoPosition(fabricCanvas, index, nextPos[index]);
 }
 
 function handleAddText() {
@@ -596,12 +613,14 @@ onBeforeUnmount(() => {
                     :aspect-ratio="aspectRatio"
                     :content="content"
                     :photos="photos"
+                    :photo-positions="photoPositions"
                     :photo-count="photoCount"
                     :show-director="showDirector"
                     :director-photo-url="directorPhotoUrl"
                     :director-photo-pos="directorPhotoPos"
                     :is-locked="isLocked"
                     @update-director-photo-pos="handleUpdateDirectorPhotoPos"
+                    @update-photo-pos="handleUpdatePhotoPos"
                     @select-template="handleSelectTemplate"
                     @change-ratio="handleChangeRatio"
                     @update-content="handleUpdateContent"

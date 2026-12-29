@@ -549,6 +549,59 @@ class OnepageWorkflowTest extends TestCase
         });
     }
 
+    public function test_it_users_crud_and_self_delete_protection(): void
+    {
+        $admin = User::where('username', 'itadmin')->firstOrFail();
+
+        // List users
+        $this->actingAs($admin)
+            ->get(route('it.users.index'))
+            ->assertOk()
+            ->assertSee('itadmin');
+
+        // Create second IT admin user
+        $this->actingAs($admin)
+            ->post(route('it.users.store'), [
+                'name' => 'นายไอที สอง',
+                'username' => 'itstaff2',
+                'email' => 'itstaff2@mwg.moph.go.th',
+                'role' => User::ROLE_IT_STAFF,
+                'password' => 'secret123',
+                'password_confirmation' => 'secret123',
+            ])
+            ->assertRedirect(route('it.users.index'));
+
+        $newUser = User::where('username', 'itstaff2')->firstOrFail();
+
+        // Update user role & name
+        $this->actingAs($admin)
+            ->put(route('it.users.update', $newUser), [
+                'name' => 'นายไอที สอง (อัปเดต)',
+                'username' => 'itstaff2',
+                'email' => 'itstaff2@mwg.moph.go.th',
+                'role' => User::ROLE_ADMIN,
+            ])
+            ->assertRedirect(route('it.users.index'));
+
+        $newUser->refresh();
+        $this->assertSame('นายไอที สอง (อัปเดต)', $newUser->name);
+        $this->assertSame(User::ROLE_ADMIN, $newUser->role);
+
+        // Cannot delete self
+        $this->actingAs($admin)
+            ->delete(route('it.users.destroy', $admin))
+            ->assertRedirect(route('it.users.index'))
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas('users', ['id' => $admin->id]);
+
+        // Can delete other user
+        $this->actingAs($admin)
+            ->delete(route('it.users.destroy', $newUser))
+            ->assertRedirect(route('it.users.index'))
+            ->assertSessionHas('success');
+        $this->assertDatabaseMissing('users', ['id' => $newUser->id]);
+    }
+
     protected function createSampleSubmission(array $overrides = []): Submission
     {
         $template = Template::firstOrFail();

@@ -5,6 +5,7 @@ use App\Http\Controllers\It\DashboardController;
 use App\Http\Controllers\It\SettingController;
 use App\Http\Controllers\It\SubmissionController;
 use App\Http\Controllers\It\TemplateController;
+use App\Http\Controllers\It\UserController;
 use App\Http\Controllers\PublicController;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +39,14 @@ Route::prefix('it')->name('it.')->group(function () {
         Route::get('/templates/{template}/edit', [TemplateController::class, 'edit'])->name('templates.edit');
         Route::put('/templates/{template}', [TemplateController::class, 'update'])->name('templates.update');
         Route::delete('/templates/{template}', [TemplateController::class, 'destroy'])->name('templates.destroy');
+
+        // IT Users Management CRUD
+        Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
+        Route::post('/users', [UserController::class, 'store'])->name('users.store');
+        Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
+        Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
 
         // Settings & Connection tests
         Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
