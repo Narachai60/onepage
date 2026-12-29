@@ -30,7 +30,7 @@ const props = defineProps({
     showDirector: { type: Boolean, default: true },
     directorPhotoUrl: { type: String, default: '' },
     directorPhotoPos: { type: Object, default: () => ({ x: 0, y: 12, zoom: 100 }) },
-    isLocked: { type: Boolean, default: true },
+    isLocked: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([

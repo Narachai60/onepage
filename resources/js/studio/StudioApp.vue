@@ -46,7 +46,7 @@ const aspectRatio = ref('4:5');
 const canvasWidth = ref(1080);
 const canvasHeight = ref(1350);
 const bgColor = ref('#F8FAFC');
-const isLocked = ref(true); // Fixed-Block Mode by default
+const isLocked = ref(false); // Freeform customization enabled by default
 const mobileTab = ref('canvas'); // 'left' | 'canvas' | 'right'
 
 // Multi-Photo Activity Grid state (3, 4, 6, or 8 photos)

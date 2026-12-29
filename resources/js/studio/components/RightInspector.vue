@@ -21,7 +21,7 @@ import { THAI_FONTS, COLOR_SWATCHES } from '../constants';
 
 const props = defineProps({
     selectedProps: { type: Object, default: null },
-    isLocked: { type: Boolean, default: true },
+    isLocked: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['update-prop', 'layer-action', 'delete-selected', 'unlock-canvas']);

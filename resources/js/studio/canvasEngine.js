@@ -26,7 +26,7 @@ import {
 /**
  * Create a Fabric.js v6 Canvas instance configured for the Onepage Studio.
  */
-export function createStudioCanvas(canvasEl, width = 1080, height = 1350, isLocked = true) {
+export function createStudioCanvas(canvasEl, width = 1080, height = 1350, isLocked = false) {
     const canvas = new Canvas(canvasEl, {
         width,
         height,
@@ -708,7 +708,7 @@ export async function renderTemplateLayout(
         showDirector = true,
         directorPhotoUrl = '',
         directorPhotoPos = { x: 0, y: 12, zoom: 100 },
-        isLocked = true,
+        isLocked = false,
     }
 ) {
     const { width, height } = getDimensionsForRatio(aspectRatio);

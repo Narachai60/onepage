@@ -23,7 +23,7 @@ const props = defineProps({
     bgColor: { type: String, default: '#FFFFFF' },
     canUndo: { type: Boolean, default: false },
     canRedo: { type: Boolean, default: false },
-    isLocked: { type: Boolean, default: true },
+    isLocked: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
