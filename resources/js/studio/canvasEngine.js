@@ -9,6 +9,7 @@ import {
     Rect,
     Shadow,
     Textbox,
+    filters,
 } from 'fabric';
 import {
     CUSTOM_PROPS,
@@ -163,9 +164,33 @@ export function formatHighlightText(templateKey, content) {
 }
 
 /**
+ * Apply Brightness, Contrast, and Saturation filters to a FabricImage cleanly.
+ */
+function applyPhotoImageFilters(img, pos = {}) {
+    if (!img) return;
+    const brightness = Number(pos?.brightness ?? 0);
+    const contrast = Number(pos?.contrast ?? 0);
+    const saturation = Number(pos?.saturation ?? 0);
+
+    const nextFilters = [];
+    if (brightness !== 0) {
+        nextFilters.push(new filters.Brightness({ brightness: Math.max(-0.5, Math.min(0.5, brightness / 100)) }));
+    }
+    if (contrast !== 0) {
+        nextFilters.push(new filters.Contrast({ contrast: Math.max(-0.5, Math.min(0.5, contrast / 100)) }));
+    }
+    if (saturation !== 0) {
+        nextFilters.push(new filters.Saturation({ saturation: Math.max(-1, Math.min(1, saturation / 100)) }));
+    }
+
+    img.filters = nextFilters;
+    img.applyFilters();
+}
+
+/**
  * Draw a single rounded photo slot (with cover-fit cropped image OR crisp numbered placeholder).
  */
-async function drawPhotoSlot(canvas, { left, top, width, height, radius, imageUrl, photoPos = { x: 0, y: 0, zoom: 100 }, label, theme, scaleFactor, isLocked, index }) {
+async function drawPhotoSlot(canvas, { left, top, width, height, radius, imageUrl, photoPos = { x: 0, y: 0, zoom: 100, brightness: 0, contrast: 0, saturation: 0 }, label, theme, scaleFactor, isLocked, index }) {
     const addObj = (obj) => {
         obj.set({ isTemplateBlock: true });
         styleControl(obj, isLocked);
@@ -225,6 +250,7 @@ async function drawPhotoSlot(canvas, { left, top, width, height, radius, imageUr
             _slotW: width,
             _slotH: height,
         });
+        applyPhotoImageFilters(img, photoPos);
         addObj(img);
 
         addObj(
@@ -552,6 +578,7 @@ async function drawHeaderDirectorBadge(
             _dirBaseScale: baseCoverScale,
             _dirDiameter: diameter,
         });
+        applyPhotoImageFilters(portraitImg, directorPhotoPos);
         addObj(portraitImg);
     } else {
         addObj(
@@ -1357,14 +1384,15 @@ export function syncDirectorPhotoPosition(canvas, pos = { x: 0, y: 12, zoom: 100
         scaleX: finalScale,
         scaleY: finalScale,
     });
+    applyPhotoImageFilters(target, pos);
     target.setCoords();
     canvas.requestRenderAll();
 }
 
 /**
- * Update an uploaded activity photo's position & zoom inside its rounded frame in real time.
+ * Update an uploaded activity photo's position, zoom, and color filters inside its rounded frame in real time.
  */
-export function syncActivityPhotoPosition(canvas, index, pos = { x: 0, y: 0, zoom: 100 }) {
+export function syncActivityPhotoPosition(canvas, index, pos = { x: 0, y: 0, zoom: 100, brightness: 0, contrast: 0, saturation: 0 }) {
     if (!canvas) return;
     const target = canvas.getObjects().find((o) => o.studioRole === `photo_img_${index + 1}`);
     if (!target || target._slotBaseCx == null) return;
@@ -1380,6 +1408,7 @@ export function syncActivityPhotoPosition(canvas, index, pos = { x: 0, y: 0, zoo
         scaleX: finalScale,
         scaleY: finalScale,
     });
+    applyPhotoImageFilters(target, pos);
     target.setCoords();
     canvas.requestRenderAll();
 }

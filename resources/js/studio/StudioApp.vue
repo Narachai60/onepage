@@ -53,12 +53,13 @@ const mobileTab = ref('canvas'); // 'left' | 'canvas' | 'right'
 // Multi-Photo Activity Grid state (1, 2, 3, 4, 6, or 8 photos)
 const photoCount = ref(4);
 const photos = ref(['', '', '', '', '', '', '', '']);
-const photoPositions = ref(Array.from({ length: 8 }, () => ({ x: 0, y: 0, zoom: 100 })));
+const defaultPhotoAdjust = () => ({ x: 0, y: 0, zoom: 100, brightness: 0, contrast: 0, saturation: 0 });
+const photoPositions = ref(Array.from({ length: 8 }, () => defaultPhotoAdjust()));
 
 // Director Portrait Block state
 const showDirector = ref(true);
 const directorPhotoUrl = ref(props.initialBranding?.director_photo_url || '');
-const directorPhotoPos = reactive({ x: 0, y: 12, zoom: 100 });
+const directorPhotoPos = reactive({ x: 0, y: 12, zoom: 100, brightness: 0, contrast: 0, saturation: 0 });
 
 const content = reactive({
     issue_number: '1/2570',
@@ -259,7 +260,7 @@ async function handleSetPhoto({ index, dataUrl }) {
     next[index] = dataUrl;
     photos.value = next;
     const nextPos = [...photoPositions.value];
-    nextPos[index] = { x: 0, y: 0, zoom: 100 };
+    nextPos[index] = defaultPhotoAdjust();
     photoPositions.value = nextPos;
     await applyTemplateLayout();
 }
@@ -337,6 +338,9 @@ function handleUpdateDirectorPhotoPos(pos) {
     directorPhotoPos.x = Number(pos?.x ?? 0);
     directorPhotoPos.y = Number(pos?.y ?? 12);
     directorPhotoPos.zoom = Number(pos?.zoom ?? 100);
+    directorPhotoPos.brightness = Number(pos?.brightness ?? 0);
+    directorPhotoPos.contrast = Number(pos?.contrast ?? 0);
+    directorPhotoPos.saturation = Number(pos?.saturation ?? 0);
     syncDirectorPhotoPosition(fabricCanvas, directorPhotoPos);
 }
 
@@ -346,6 +350,9 @@ function handleUpdatePhotoPos({ index, pos }) {
         x: Number(pos?.x ?? 0),
         y: Number(pos?.y ?? 0),
         zoom: Number(pos?.zoom ?? 100),
+        brightness: Number(pos?.brightness ?? 0),
+        contrast: Number(pos?.contrast ?? 0),
+        saturation: Number(pos?.saturation ?? 0),
     };
     photoPositions.value = nextPos;
     syncActivityPhotoPosition(fabricCanvas, index, nextPos[index]);

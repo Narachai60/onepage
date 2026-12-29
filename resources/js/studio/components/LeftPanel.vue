@@ -61,8 +61,37 @@ const activePhotoPos = computed(() => {
     return props.photoPositions?.[idx] || { x: 0, y: 0, zoom: 100 };
 });
 
+const PHOTO_PRESETS = [
+    { label: 'ปกติ', brightness: 0, contrast: 0, saturation: 0 },
+    { label: 'สว่าง+สดใส', brightness: 12, contrast: 10, saturation: 18 },
+    { label: 'ลดสว่าง', brightness: -14, contrast: 10, saturation: 8 },
+    { label: 'สีสดคมชัด', brightness: 5, contrast: 16, saturation: 28 },
+];
+
 function toggleAdjustPhoto(idx) {
     activePhotoAdjustIndex.value = activePhotoAdjustIndex.value === idx ? -1 : idx;
+}
+
+function applyActivityPreset(preset) {
+    if (activePhotoAdjustIndex.value < 0 || !activePhotoPos.value) return;
+    emit('update-photo-pos', {
+        index: activePhotoAdjustIndex.value,
+        pos: {
+            ...activePhotoPos.value,
+            brightness: preset.brightness,
+            contrast: preset.contrast,
+            saturation: preset.saturation,
+        },
+    });
+}
+
+function applyDirectorPreset(preset) {
+    emit('update-director-photo-pos', {
+        ...props.directorPhotoPos,
+        brightness: preset.brightness,
+        contrast: preset.contrast,
+        saturation: preset.saturation,
+    });
 }
 
 const activeTemplateKey = computed(() => getTemplateKey(props.selectedTemplate));
@@ -347,7 +376,7 @@ function onExtraFileChange(e) {
                         <div class="flex items-center gap-2">
                             <button
                                 type="button"
-                                @click="$emit('update-photo-pos', { index: activePhotoAdjustIndex, pos: { x: 0, y: 0, zoom: 100 } })"
+                                @click="$emit('update-photo-pos', { index: activePhotoAdjustIndex, pos: { x: 0, y: 0, zoom: 100, brightness: 0, contrast: 0, saturation: 0 } })"
                                 class="text-[10px] font-medium text-teal-700 hover:text-teal-900 inline-flex items-center gap-0.5"
                             >
                                 <RotateCcw class="w-3 h-3" />
@@ -407,6 +436,69 @@ function onExtraFileChange(e) {
                                 @input="$emit('update-photo-pos', { index: activePhotoAdjustIndex, pos: { ...activePhotoPos, zoom: Number($event.target.value) } })"
                                 class="w-full h-1.5 accent-teal-600 cursor-pointer"
                             >
+                        </div>
+
+                        <!-- Light & Color Tuning -->
+                        <div class="pt-2 mt-2 border-t border-teal-200/70 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-semibold text-teal-900">ปรับแสงและสีภาพ</span>
+                            </div>
+                            <div class="grid grid-cols-4 gap-1">
+                                <button
+                                    v-for="preset in PHOTO_PRESETS"
+                                    :key="preset.label"
+                                    type="button"
+                                    @click="applyActivityPreset(preset)"
+                                    class="px-1 py-1 rounded-md text-[10px] font-medium border bg-white hover:bg-teal-100/70 border-teal-200 text-teal-800 transition truncate"
+                                >
+                                    {{ preset.label }}
+                                </button>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[10px] text-slate-600 mb-0.5">
+                                    <span>ความสว่าง (มืด/สว่าง)</span>
+                                    <span class="font-mono font-semibold text-slate-800">{{ activePhotoPos.brightness ?? 0 }}</span>
+                                </div>
+                                <input
+                                    type="range"
+                                    min="-50"
+                                    max="50"
+                                    step="1"
+                                    :value="activePhotoPos.brightness ?? 0"
+                                    @input="$emit('update-photo-pos', { index: activePhotoAdjustIndex, pos: { ...activePhotoPos, brightness: Number($event.target.value) } })"
+                                    class="w-full h-1.5 accent-amber-500 cursor-pointer"
+                                >
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[10px] text-slate-600 mb-0.5">
+                                    <span>คอนทราสต์ (ความคมชัด)</span>
+                                    <span class="font-mono font-semibold text-slate-800">{{ activePhotoPos.contrast ?? 0 }}</span>
+                                </div>
+                                <input
+                                    type="range"
+                                    min="-50"
+                                    max="50"
+                                    step="1"
+                                    :value="activePhotoPos.contrast ?? 0"
+                                    @input="$emit('update-photo-pos', { index: activePhotoAdjustIndex, pos: { ...activePhotoPos, contrast: Number($event.target.value) } })"
+                                    class="w-full h-1.5 accent-sky-600 cursor-pointer"
+                                >
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[10px] text-slate-600 mb-0.5">
+                                    <span>ความสดของสี (แก้สีจืด)</span>
+                                    <span class="font-mono font-semibold text-slate-800">{{ activePhotoPos.saturation ?? 0 }}</span>
+                                </div>
+                                <input
+                                    type="range"
+                                    min="-100"
+                                    max="100"
+                                    step="2"
+                                    :value="activePhotoPos.saturation ?? 0"
+                                    @input="$emit('update-photo-pos', { index: activePhotoAdjustIndex, pos: { ...activePhotoPos, saturation: Number($event.target.value) } })"
+                                    class="w-full h-1.5 accent-emerald-600 cursor-pointer"
+                                >
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -622,7 +714,7 @@ function onExtraFileChange(e) {
                             <span class="text-[11px] font-semibold text-slate-700">ปรับตำแหน่งรูป ผอ. ในกรอบ</span>
                             <button
                                 type="button"
-                                @click="$emit('update-director-photo-pos', { x: 0, y: 12, zoom: 100 })"
+                                @click="$emit('update-director-photo-pos', { x: 0, y: 12, zoom: 100, brightness: 0, contrast: 0, saturation: 0 })"
                                 class="text-[10px] font-medium text-teal-700 hover:text-teal-800 inline-flex items-center gap-0.5"
                             >
                                 <RotateCcw class="w-3 h-3" />
@@ -674,6 +766,64 @@ function onExtraFileChange(e) {
                                     @input="$emit('update-director-photo-pos', { ...directorPhotoPos, zoom: Number($event.target.value) })"
                                     class="w-full h-1.5 accent-teal-600 cursor-pointer"
                                 >
+                            </div>
+                            <div class="pt-1.5 mt-1.5 border-t border-slate-100 space-y-1.5">
+                                <div class="grid grid-cols-4 gap-1">
+                                    <button
+                                        v-for="preset in PHOTO_PRESETS"
+                                        :key="'dir-' + preset.label"
+                                        type="button"
+                                        @click="applyDirectorPreset(preset)"
+                                        class="px-1 py-0.5 rounded text-[10px] font-medium border bg-slate-50 hover:bg-teal-50 border-slate-200 text-slate-700 transition truncate"
+                                    >
+                                        {{ preset.label }}
+                                    </button>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-[10px] text-slate-500 mb-0.5">
+                                        <span>ความสว่าง</span>
+                                        <span class="font-mono font-semibold text-slate-700">{{ directorPhotoPos.brightness ?? 0 }}</span>
+                                    </div>
+                                    <input
+                                        type="range"
+                                        min="-50"
+                                        max="50"
+                                        step="1"
+                                        :value="directorPhotoPos.brightness ?? 0"
+                                        @input="$emit('update-director-photo-pos', { ...directorPhotoPos, brightness: Number($event.target.value) })"
+                                        class="w-full h-1.5 accent-amber-500 cursor-pointer"
+                                    >
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-[10px] text-slate-500 mb-0.5">
+                                        <span>คอนทราสต์</span>
+                                        <span class="font-mono font-semibold text-slate-700">{{ directorPhotoPos.contrast ?? 0 }}</span>
+                                    </div>
+                                    <input
+                                        type="range"
+                                        min="-50"
+                                        max="50"
+                                        step="1"
+                                        :value="directorPhotoPos.contrast ?? 0"
+                                        @input="$emit('update-director-photo-pos', { ...directorPhotoPos, contrast: Number($event.target.value) })"
+                                        class="w-full h-1.5 accent-sky-600 cursor-pointer"
+                                    >
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-[10px] text-slate-500 mb-0.5">
+                                        <span>ความสดสี</span>
+                                        <span class="font-mono font-semibold text-slate-700">{{ directorPhotoPos.saturation ?? 0 }}</span>
+                                    </div>
+                                    <input
+                                        type="range"
+                                        min="-100"
+                                        max="100"
+                                        step="2"
+                                        :value="directorPhotoPos.saturation ?? 0"
+                                        @input="$emit('update-director-photo-pos', { ...directorPhotoPos, saturation: Number($event.target.value) })"
+                                        class="w-full h-1.5 accent-emerald-600 cursor-pointer"
+                                    >
+                                </div>
                             </div>
                         </div>
                     </div>
