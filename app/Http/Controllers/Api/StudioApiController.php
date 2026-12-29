@@ -188,7 +188,7 @@ class StudioApiController extends Controller
             'body_text' => $item->body_text,
             'caption' => $item->caption,
             'aspect_ratio' => $item->aspect_ratio,
-            'image_url' => $item->image_url ? url($item->image_url) : null,
+            'image_url' => $item->rendered_image_path ? url('storage/' . ltrim($item->rendered_image_path, '/')) : null,
             'department' => $item->requester_department,
             'category' => $item->template?->category,
             'published_at' => $item->published_at?->toIso8601String(),

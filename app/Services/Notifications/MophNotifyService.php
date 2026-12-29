@@ -210,20 +210,7 @@ class MophNotifyService
         $bubble = [
             'type' => 'bubble',
             'size' => 'mega',
-            'header' => [
-                'type' => 'box',
-                'layout' => 'vertical',
-                'paddingAll' => '0px',
-                'contents' => [
-                    [
-                        'type' => 'image',
-                        'url' => self::MOPH_HEADER_IMAGE,
-                        'size' => 'full',
-                        'aspectRatio' => '3120:885',
-                        'aspectMode' => 'cover',
-                    ],
-                ],
-            ],
+            'header' => $this->officialHeader($hospitalName, 'แจ้งเตือนคำขอ Onepage ใหม่', '#14532D'),
             'body' => [
                 'type' => 'box',
                 'layout' => 'vertical',
@@ -232,7 +219,9 @@ class MophNotifyService
         ];
 
         // Attach Onepage image as hero when HTTPS public URL is available
-        $imageUrl = url($submission->image_url);
+        $imageUrl = $submission->rendered_image_path
+            ? url('storage/' . ltrim($submission->rendered_image_path, '/'))
+            : '';
         if (str_starts_with($imageUrl, 'https://')) {
             $bubble['hero'] = [
                 'type' => 'image',
@@ -310,20 +299,7 @@ class MophNotifyService
         $bubble = [
             'type' => 'bubble',
             'size' => 'mega',
-            'header' => [
-                'type' => 'box',
-                'layout' => 'vertical',
-                'paddingAll' => '0px',
-                'contents' => [
-                    [
-                        'type' => 'image',
-                        'url' => self::MOPH_HEADER_IMAGE,
-                        'size' => 'full',
-                        'aspectRatio' => '3120:885',
-                        'aspectMode' => 'cover',
-                    ],
-                ],
-            ],
+            'header' => $this->officialHeader($hospitalName, 'เผยแพร่ Onepage สำเร็จ', '#0F4C5C'),
             'body' => [
                 'type' => 'box',
                 'layout' => 'vertical',
@@ -436,20 +412,7 @@ class MophNotifyService
         $bubble = [
             'type' => 'bubble',
             'size' => 'mega',
-            'header' => [
-                'type' => 'box',
-                'layout' => 'vertical',
-                'paddingAll' => '0px',
-                'contents' => [
-                    [
-                        'type' => 'image',
-                        'url' => self::MOPH_HEADER_IMAGE,
-                        'size' => 'full',
-                        'aspectRatio' => '3120:885',
-                        'aspectMode' => 'cover',
-                    ],
-                ],
-            ],
+            'header' => $this->officialHeader($hospitalName, 'MOPH Notify • ทดสอบการเชื่อมต่อ', '#14532D'),
             'body' => [
                 'type' => 'box',
                 'layout' => 'vertical',
@@ -500,6 +463,42 @@ class MophNotifyService
                 'contents' => $bubble,
             ],
         ]);
+    }
+
+    /**
+     * Build a crisp native LINE Flex header (no external CDN image dependency).
+     *
+     * @return array<string, mixed>
+     */
+    protected function officialHeader(string $hospitalName, string $subtitle, string $bgColor = '#14532D'): array
+    {
+        return [
+            'type' => 'box',
+            'layout' => 'vertical',
+            'backgroundColor' => $bgColor,
+            'paddingTop' => '16px',
+            'paddingBottom' => '16px',
+            'paddingStart' => '20px',
+            'paddingEnd' => '20px',
+            'contents' => [
+                [
+                    'type' => 'text',
+                    'text' => $hospitalName,
+                    'color' => '#FFFFFF',
+                    'weight' => 'bold',
+                    'size' => 'lg',
+                    'wrap' => true,
+                ],
+                [
+                    'type' => 'text',
+                    'text' => $subtitle,
+                    'color' => '#BBF7D0',
+                    'size' => 'xs',
+                    'margin' => 'xs',
+                    'wrap' => true,
+                ],
+            ],
+        ];
     }
 
     /**
