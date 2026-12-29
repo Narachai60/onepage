@@ -4,6 +4,7 @@ namespace App\Http\Controllers\It;
 
 use App\Http\Controllers\Controller;
 use App\Models\Submission;
+use App\Services\Notifications\MophNotifyService;
 use App\Services\Publishing\PublishingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -73,6 +74,14 @@ class SubmissionController extends Controller
         $submission->save();
 
         $updated = $this->publishingService->publish($submission, $request->user());
+
+        if ($updated->status === Submission::STATUS_PUBLISHED) {
+            try {
+                app(MophNotifyService::class)->notifyPublished($updated);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('MOPH Notify publish dispatch error: '.$e->getMessage());
+            }
+        }
 
         $message = $updated->status === Submission::STATUS_PUBLISHED
             ? "อนุมัติและเผยแพร่ {$updated->tracking_code} เรียบร้อยแล้ว"

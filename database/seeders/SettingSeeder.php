@@ -34,6 +34,14 @@ class SettingSeeder extends Seeder
             ['key' => 'web_mode', 'value' => 'builtin', 'group' => 'website', 'is_secret' => false],
             ['key' => 'web_endpoint_url', 'value' => '', 'group' => 'website', 'is_secret' => false],
             ['key' => 'web_auth_token', 'value' => '', 'group' => 'website', 'is_secret' => true],
+
+            // MOPH Notify (LINE OA หมอพร้อม)
+            ['key' => 'moph_notify_enabled', 'value' => '0', 'group' => 'moph_notify', 'is_secret' => false],
+            ['key' => 'moph_notify_url', 'value' => 'https://morpromt2f.moph.go.th', 'group' => 'moph_notify', 'is_secret' => false],
+            ['key' => 'moph_notify_client_key', 'value' => '', 'group' => 'moph_notify', 'is_secret' => true],
+            ['key' => 'moph_notify_secret_key', 'value' => '', 'group' => 'moph_notify', 'is_secret' => true],
+            ['key' => 'moph_notify_on_submit', 'value' => '1', 'group' => 'moph_notify', 'is_secret' => false],
+            ['key' => 'moph_notify_on_publish', 'value' => '0', 'group' => 'moph_notify', 'is_secret' => false],
         ];
 
         foreach ($defaults as $item) {

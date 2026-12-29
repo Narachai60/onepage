@@ -4,6 +4,7 @@ namespace App\Http\Controllers\It;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Services\Notifications\MophNotifyService;
 use App\Services\Publishing\PublishingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -14,7 +15,8 @@ use Illuminate\View\View;
 class SettingController extends Controller
 {
     public function __construct(
-        protected PublishingService $publishingService
+        protected PublishingService $publishingService,
+        protected MophNotifyService $mophNotifyService
     ) {}
 
     public function index(): View
@@ -22,6 +24,7 @@ class SettingController extends Controller
         $branding = Setting::getGroup('branding');
         $facebook = Setting::getGroup('facebook');
         $website = Setting::getGroup('website');
+        $mophNotify = Setting::getGroup('moph_notify');
 
         $logoUrl = ! empty($branding['hospital_logo'])
             ? Storage::disk('public')->url($branding['hospital_logo'])
@@ -30,7 +33,7 @@ class SettingController extends Controller
             ? Storage::disk('public')->url($branding['director_photo'])
             : null;
 
-        return view('it.settings.index', compact('branding', 'facebook', 'website', 'logoUrl', 'directorPhotoUrl'));
+        return view('it.settings.index', compact('branding', 'facebook', 'website', 'mophNotify', 'logoUrl', 'directorPhotoUrl'));
     }
 
     public function update(Request $request): RedirectResponse
@@ -57,6 +60,12 @@ class SettingController extends Controller
             'web_mode' => ['required', 'string', 'in:builtin,wordpress,webhook'],
             'web_endpoint_url' => ['nullable', 'url', 'max:500'],
             'web_auth_token' => ['nullable', 'string', 'max:2000'],
+            'moph_notify_enabled' => ['nullable', 'boolean'],
+            'moph_notify_url' => ['nullable', 'url', 'max:500'],
+            'moph_notify_client_key' => ['nullable', 'string', 'max:500'],
+            'moph_notify_secret_key' => ['nullable', 'string', 'max:500'],
+            'moph_notify_on_submit' => ['nullable', 'boolean'],
+            'moph_notify_on_publish' => ['nullable', 'boolean'],
         ]);
 
         // Branding
@@ -116,6 +125,18 @@ class SettingController extends Controller
             Setting::setValue('web_auth_token', $validated['web_auth_token'], 'website', true);
         }
 
+        // MOPH Notify
+        Setting::setValue('moph_notify_enabled', $request->boolean('moph_notify_enabled') ? '1' : '0', 'moph_notify');
+        Setting::setValue('moph_notify_url', $validated['moph_notify_url'] ?? MophNotifyService::DEFAULT_BASE_URL, 'moph_notify');
+        Setting::setValue('moph_notify_on_submit', $request->boolean('moph_notify_on_submit') ? '1' : '0', 'moph_notify');
+        Setting::setValue('moph_notify_on_publish', $request->boolean('moph_notify_on_publish') ? '1' : '0', 'moph_notify');
+        if ($request->filled('moph_notify_client_key')) {
+            Setting::setValue('moph_notify_client_key', $validated['moph_notify_client_key'], 'moph_notify', true);
+        }
+        if ($request->filled('moph_notify_secret_key')) {
+            Setting::setValue('moph_notify_secret_key', $validated['moph_notify_secret_key'], 'moph_notify', true);
+        }
+
         return redirect()
             ->route('it.settings.index')
             ->with('success', 'บันทึกการตั้งค่าระบบเรียบร้อยแล้ว');
@@ -137,6 +158,19 @@ class SettingController extends Controller
     public function testWebsite(Request $request): JsonResponse|RedirectResponse
     {
         $result = $this->publishingService->testWebsiteConnection();
+
+        if ($request->expectsJson()) {
+            return response()->json($result, $result['ok'] ? 200 : 422);
+        }
+
+        return redirect()
+            ->route('it.settings.index')
+            ->with($result['ok'] ? 'success' : 'error', $result['message']);
+    }
+
+    public function testMophNotify(Request $request): JsonResponse|RedirectResponse
+    {
+        $result = $this->mophNotifyService->sendTestNotification();
 
         if ($request->expectsJson()) {
             return response()->json($result, $result['ok'] ? 200 : 422);

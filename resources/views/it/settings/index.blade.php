@@ -1,8 +1,8 @@
 @extends('layouts.it')
 
 @section('title', 'ตั้งค่าระบบและเชื่อมต่อ API')
-@section('page_title', 'ตั้งค่าระบบ &amp; การเชื่อมต่อ API')
-@section('page_subtitle', 'กำหนดอัตลักษณ์โรงพยาบาล (CI), Facebook Page Graph API และเว็บไซต์โรงพยาบาล')
+@section('page_title', 'ตั้งค่าระบบ & การเชื่อมต่อ API')
+@section('page_subtitle', 'กำหนดอัตลักษณ์โรงพยาบาล (CI), Facebook Page, เว็บไซต์โรงพยาบาล และ MOPH Notify')
 
 @section('content')
     @php
@@ -25,6 +25,13 @@
         $webMode = old('web_mode', $website['web_mode'] ?? 'builtin');
         $webEndpointUrl = old('web_endpoint_url', $website['web_endpoint_url'] ?? '');
         $hasWebToken = !empty($website['web_auth_token']);
+
+        $mophEnabled = (bool) old('moph_notify_enabled', ($mophNotify['moph_notify_enabled'] ?? '0') === '1');
+        $mophUrl = old('moph_notify_url', $mophNotify['moph_notify_url'] ?? 'https://morpromt2f.moph.go.th');
+        $hasMophClientKey = !empty($mophNotify['moph_notify_client_key']);
+        $hasMophSecretKey = !empty($mophNotify['moph_notify_secret_key']);
+        $mophOnSubmit = (bool) old('moph_notify_on_submit', ($mophNotify['moph_notify_on_submit'] ?? '1') === '1');
+        $mophOnPublish = (bool) old('moph_notify_on_publish', ($mophNotify['moph_notify_on_publish'] ?? '0') === '1');
     @endphp
 
     <form method="POST" action="{{ route('it.settings.update') }}" enctype="multipart/form-data" class="space-y-6">
@@ -411,6 +418,119 @@
             </div>
         </section>
 
+        {{-- Section 4: MOPH Notify (LINE OA หมอพร้อม) --}}
+        <section id="moph-notify-settings" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <h3 class="font-heading font-bold text-slate-900 text-base">4. การแจ้งเตือน MOPH Notify (LINE OA หมอพร้อม)</h3>
+                        <p class="text-xs text-slate-500">ส่งแจ้งเตือนแบบ Flex Message เข้ากลุ่ม LINE เจ้าหน้าที่ไอทีผ่าน API หมอพร้อม (POST /api/notify/send)</p>
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    id="btn-test-moph-notify"
+                    onclick="runConnectionTest('moph-notify')"
+                    class="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold px-3.5 py-2 transition"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/>
+                    </svg>
+                    <span>ทดสอบส่ง MOPH Notify</span>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <div id="test-result-moph-notify" class="hidden rounded-xl px-4 py-3 text-sm border"></div>
+
+                <label class="flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition {{ $mophEnabled ? 'border-emerald-500 bg-emerald-50/40' : 'border-slate-200 hover:bg-slate-50' }}">
+                    <input type="hidden" name="moph_notify_enabled" value="0">
+                    <input type="checkbox" name="moph_notify_enabled" value="1" {{ $mophEnabled ? 'checked' : '' }} class="rounded text-emerald-600 focus:ring-emerald-500">
+                    <div>
+                        <div class="text-sm font-semibold text-slate-900">เปิดใช้งานการแจ้งเตือนผ่าน MOPH Notify</div>
+                        <div class="text-xs text-slate-500">เมื่อเปิดใช้งาน ระบบจะส่งข้อความแจ้งเตือนเข้ากลุ่ม LINE ตามเงื่อนไขที่เลือกด้านล่าง</div>
+                    </div>
+                </label>
+
+                <div>
+                    <label for="moph_notify_url" class="block text-sm font-medium text-slate-700 mb-1.5">Base URL Endpoint (PROD)</label>
+                    <input
+                        type="url"
+                        id="moph_notify_url"
+                        name="moph_notify_url"
+                        value="{{ $mophUrl }}"
+                        placeholder="https://morpromt2f.moph.go.th"
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none"
+                    >
+                    <p class="text-[11px] text-slate-400 mt-1">ระบบจะเติม <span class="font-mono">/api/notify/send</span> ต่อท้ายให้อัตโนมัติ</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="moph_notify_client_key" class="block text-sm font-medium text-slate-700">client-key</label>
+                            @if($hasMophClientKey)
+                                <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">บันทึกแล้ว</span>
+                            @endif
+                        </div>
+                        <input
+                            type="password"
+                            id="moph_notify_client_key"
+                            name="moph_notify_client_key"
+                            value=""
+                            autocomplete="new-password"
+                            placeholder="{{ $hasMophClientKey ? '•••••••• (เว้นว่างไว้หากไม่ต้องการเปลี่ยน)' : 'client-key จากเมนูหน่วยบริการ ใน CMS MOPH Notify' }}"
+                            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none"
+                        >
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="moph_notify_secret_key" class="block text-sm font-medium text-slate-700">secret-key</label>
+                            @if($hasMophSecretKey)
+                                <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">บันทึกแล้ว</span>
+                            @endif
+                        </div>
+                        <input
+                            type="password"
+                            id="moph_notify_secret_key"
+                            name="moph_notify_secret_key"
+                            value=""
+                            autocomplete="new-password"
+                            placeholder="{{ $hasMophSecretKey ? '•••••••• (เว้นว่างไว้หากไม่ต้องการเปลี่ยน)' : 'secret-key จากเมนูหน่วยบริการ ใน CMS MOPH Notify' }}"
+                            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none"
+                        >
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">เงื่อนไขการแจ้งเตือน</label>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                            <input type="hidden" name="moph_notify_on_submit" value="0">
+                            <input type="checkbox" name="moph_notify_on_submit" value="1" {{ $mophOnSubmit ? 'checked' : '' }} class="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-800">แจ้งเตือนเมื่อมีคำขอใหม่ส่งเข้ามา</div>
+                                <div class="text-xs text-slate-500">ส่งภาพพรีวิว + ข้อมูลผู้ส่ง + ปุ่มกดเข้าหน้าอนุมัติทันที</div>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                            <input type="hidden" name="moph_notify_on_publish" value="0">
+                            <input type="checkbox" name="moph_notify_on_publish" value="1" {{ $mophOnPublish ? 'checked' : '' }} class="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-800">แจ้งเตือนเมื่ออนุมัติและเผยแพร่สำเร็จ</div>
+                                <div class="text-xs text-slate-500">ส่งสรุปยืนยันการโพสต์ขึ้น Facebook / เว็บไซต์แล้ว</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         {{-- Save Bar --}}
         <div class="flex items-center justify-between gap-4 bg-white rounded-2xl border border-slate-200 px-6 py-4 shadow-sm">
             <p class="text-xs text-slate-500">หมายเหตุ: กรุณากดบันทึกการตั้งค่าก่อนกดปุ่มทดสอบการเชื่อมต่อหากมีการเปลี่ยนแปลงค่า</p>
@@ -443,9 +563,12 @@
     });
 
     async function runConnectionTest(channel) {
-        const url = channel === 'facebook'
-            ? @json(route('it.settings.test-facebook'))
-            : @json(route('it.settings.test-website'));
+        const urls = {
+            facebook: @json(route('it.settings.test-facebook')),
+            website: @json(route('it.settings.test-website')),
+            'moph-notify': @json(route('it.settings.test-moph-notify')),
+        };
+        const url = urls[channel];
         const btn = document.getElementById('btn-test-' + channel);
         const box = document.getElementById('test-result-' + channel);
         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';

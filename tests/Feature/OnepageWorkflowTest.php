@@ -504,6 +504,51 @@ class OnepageWorkflowTest extends TestCase
         Storage::disk('public')->assertMissing($storedPhotoPath);
     }
 
+    public function test_moph_notify_sends_flex_message_on_submission_and_test_endpoint(): void
+    {
+        Storage::fake('public');
+        $admin = User::where('username', 'itadmin')->firstOrFail();
+
+        Setting::setValue('moph_notify_enabled', '1', 'moph_notify');
+        Setting::setValue('moph_notify_url', 'https://morpromt2f.moph.go.th', 'moph_notify');
+        Setting::setValue('moph_notify_client_key', 'test-client-key', 'moph_notify', true);
+        Setting::setValue('moph_notify_secret_key', 'test-secret-key', 'moph_notify', true);
+        Setting::setValue('moph_notify_on_submit', '1', 'moph_notify');
+
+        Http::fake([
+            'https://morpromt2f.moph.go.th/api/notify/send' => Http::response([
+                'message' => 'Success',
+                'message_code' => 200,
+            ], 200),
+        ]);
+
+        // 1. Test connection button endpoint
+        $this->actingAs($admin)
+            ->postJson(route('it.settings.test-moph-notify'))
+            ->assertOk()
+            ->assertJsonPath('ok', true);
+
+        // 2. Public submission automatically triggers MOPH Notify
+        $this->postJson('/api/submissions', [
+            'title' => 'ทดสอบแจ้งเตือน MOPH Notify',
+            'requester_name' => 'นายทดสอบ แจ้งเตือน',
+            'requester_department' => 'กลุ่มงานไอที',
+            'requester_contact' => '056238012',
+            'publish_to_facebook' => true,
+            'publish_to_website' => true,
+            'image_data' => 'data:image/png;base64,' . self::TINY_PNG_BASE64,
+        ])->assertCreated();
+
+        Http::assertSentCount(2);
+        Http::assertSent(function ($request) {
+            return $request->url() === 'https://morpromt2f.moph.go.th/api/notify/send'
+                && $request->hasHeader('client-key', 'test-client-key')
+                && $request->hasHeader('secret-key', 'test-secret-key')
+                && is_array($request['messages'] ?? null)
+                && ($request['messages'][0]['type'] ?? null) === 'flex';
+        });
+    }
+
     protected function createSampleSubmission(array $overrides = []): Submission
     {
         $template = Template::firstOrFail();

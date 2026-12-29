@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Models\Submission;
 use App\Models\Template;
+use App\Services\Notifications\MophNotifyService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -109,6 +110,12 @@ class StudioApiController extends Controller
         ]);
 
         $submission->load('template');
+
+        try {
+            app(MophNotifyService::class)->notifyNewSubmission($submission);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('MOPH Notify dispatch error: '.$e->getMessage());
+        }
 
         return response()->json([
             'message' => 'ส่งคำขอเผยแพร่ประชาสัมพันธ์เรียบร้อยแล้ว',

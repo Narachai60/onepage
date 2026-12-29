@@ -44,5 +44,6 @@ Route::prefix('it')->name('it.')->group(function () {
         Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
         Route::post('/settings/test-facebook', [SettingController::class, 'testFacebook'])->name('settings.test-facebook');
         Route::post('/settings/test-website', [SettingController::class, 'testWebsite'])->name('settings.test-website');
+        Route::post('/settings/test-moph-notify', [SettingController::class, 'testMophNotify'])->name('settings.test-moph-notify');
     });
 });
