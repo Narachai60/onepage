@@ -508,7 +508,7 @@ function onExtraFileChange(e) {
                                     <Trash2 class="w-3.5 h-3.5" />
                                 </button>
                             </div>
-                            <p class="text-[10px] text-slate-400">แสดงในกรอบวงกลมทองมุมขวาบนของแถบหัวจดหมายข่าว</p>
+                            <p class="text-[10px] text-slate-400">แสดงในกรอบวงกลมทองมุมซ้ายบนของแถบหัวจดหมายข่าว</p>
                         </div>
                     </div>
 

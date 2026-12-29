@@ -810,10 +810,10 @@ export async function renderTemplateLayout(
         })
     );
 
-    // --- Left Seal / Logo (Circular Double-Ring White + Dark-Green Emblem) ---
+    // --- Right Seal / Logo (Circular Double-Ring White + Dark-Green Emblem) ---
     const sealD = Math.round(headerH * 0.62);
     const sealR = sealD / 2;
-    const sealCx = padX + sealR + Math.round(6 * scaleFactor);
+    const sealCx = width - padX - sealR - Math.round(6 * scaleFactor);
     const sealCy = Math.round(headerH * 0.50);
 
     const outerWhiteR = sealR + Math.round(5 * scaleFactor);
@@ -908,12 +908,12 @@ export async function renderTemplateLayout(
         );
     }
 
-    // --- Right Circular Gold Ornate Director Frame + Angled Nameplate ---
-    let rightSafeEdge = width - padX;
+    // --- Left Circular Gold Ornate Director Frame + Angled Nameplate ---
+    let leftSafeEdge = padX;
     if (showDirector) {
         const dirZoneW = Math.round(Math.min(width * (isLandscape ? 0.21 : 0.28), headerH * 1.08));
-        const dirCx = width - padX - dirZoneW / 2;
-        const { plateLeft } = await drawHeaderDirectorBadge(canvas, {
+        const dirCx = padX + dirZoneW / 2;
+        const { plateLeft, plateW } = await drawHeaderDirectorBadge(canvas, {
             dirCx,
             headerH,
             dirZoneW,
@@ -924,11 +924,11 @@ export async function renderTemplateLayout(
             scaleFactor,
             isLocked,
         });
-        rightSafeEdge = plateLeft - Math.round(14 * scaleFactor);
+        leftSafeEdge = plateLeft + plateW + Math.round(14 * scaleFactor);
     }
 
     // --- Center Title & Angled Parallelogram Ribbon ---
-    const leftSafeEdge = sealCx + outerWhiteR + Math.round(16 * scaleFactor);
+    const rightSafeEdge = sealCx - outerWhiteR - Math.round(16 * scaleFactor);
     const centerZoneW = Math.max(220, rightSafeEdge - leftSafeEdge);
     const centerCx = leftSafeEdge + centerZoneW / 2;
 
