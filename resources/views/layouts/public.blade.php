@@ -74,6 +74,17 @@
                         </svg>
                         <span>ข่าวประชาสัมพันธ์</span>
                     </a>
+                    <a
+                        href="https://storage.workd.go.th/pb?id=0jpK3MI1fe"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 text-slate-600 hover:text-teal-700 hover:bg-slate-100"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+                        </svg>
+                        <span>คู่มือการใช้งาน</span>
+                    </a>
                 </nav>
 
                 {{-- Right Actions --}}
@@ -113,6 +124,9 @@
                 </a>
                 <a href="{{ route('public.news') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('public.news') ? 'bg-teal-50 text-teal-700' : 'text-slate-700 hover:bg-slate-100' }}">
                     ข่าวประชาสัมพันธ์
+                </a>
+                <a href="https://storage.workd.go.th/pb?id=0jpK3MI1fe" target="_blank" rel="noopener noreferrer" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100">
+                    คู่มือการใช้งาน
                 </a>
                 <a href="{{ route('it.login') }}" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 border-t border-slate-100 mt-1 pt-2">
                     สำหรับเจ้าหน้าที่ไอที
