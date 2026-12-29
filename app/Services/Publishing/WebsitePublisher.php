@@ -62,28 +62,35 @@ class WebsitePublisher
             $headers = $this->buildAuthHeaders($token);
 
             if ($mode === 'wordpress') {
-                $url = "{$endpoint}/wp-json/wp/v2/posts";
+                $url = "{$endpoint}/wp-json/wp/v2/users/me";
                 $response = Http::timeout(15)
                     ->withHeaders($headers)
                     ->acceptJson()
-                    ->get($url, ['per_page' => 1]);
+                    ->get($url);
 
                 if ($response->successful()) {
+                    $wpUser = $response->json();
+                    $wpName = is_array($wpUser) ? ($wpUser['name'] ?? $wpUser['slug'] ?? 'WordPress User') : 'WordPress User';
+
                     return [
                         'ok' => true,
                         'mode' => 'wordpress',
-                        'message' => 'เชื่อมต่อ WordPress REST API สำเร็จ',
+                        'message' => "เชื่อมต่อ WordPress REST API สำเร็จ (ยืนยันตัวตนในชื่อ: {$wpName})",
                         'details' => [
                             'endpoint' => $url,
                             'status' => $response->status(),
+                            'user' => $wpName,
                         ],
                     ];
                 }
 
+                $errJson = $response->json();
+                $wpErr = is_array($errJson) && ! empty($errJson['message']) ? $errJson['message'] : "HTTP {$response->status()}";
+
                 return [
                     'ok' => false,
                     'mode' => 'wordpress',
-                    'message' => "เชื่อมต่อ WordPress ไม่สำเร็จ (HTTP {$response->status()})",
+                    'message' => "เชื่อมต่อ WordPress ไม่ผ่านการยืนยันตัวตน ({$wpErr}) — กรุณาตรวจสอบรูปแบบ username:application_password หรือสิทธิ์บัญชีใน WordPress",
                     'details' => [
                         'endpoint' => $url,
                         'status' => $response->status(),
