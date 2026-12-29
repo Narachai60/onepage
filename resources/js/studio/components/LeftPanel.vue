@@ -216,9 +216,9 @@ function onExtraFileChange(e) {
                 </div>
             </section>
 
-            <!-- 3. Multi-Photo Activity Grid (3, 4, 6, or 8 Photos) -->
+            <!-- 3. Multi-Photo Activity Grid (1, 2, 3, 4, 6, or 8 Photos) -->
             <section class="pt-3 border-t border-slate-100 space-y-2.5">
-                <div class="flex items-center justify-between gap-2">
+                <div class="space-y-1.5">
                     <div class="flex items-center gap-1.5 min-w-0">
                         <Images class="w-4 h-4 text-teal-700 shrink-0" />
                         <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-700 truncate">
@@ -226,14 +226,14 @@ function onExtraFileChange(e) {
                         </h2>
                     </div>
 
-                    <!-- Toggle 3 / 4 / 6 / 8 photos -->
-                    <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/80 text-[10px] shrink-0">
+                    <!-- Toggle 1 / 2 / 3 / 4 / 6 / 8 photos -->
+                    <div class="grid grid-cols-6 gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200/80 text-[10px]">
                         <button
                             v-for="cnt in PHOTO_COUNT_OPTIONS"
                             :key="cnt"
                             type="button"
                             @click="$emit('change-photo-count', cnt)"
-                            class="px-1.5 py-0.5 rounded-md font-semibold transition"
+                            class="py-1 rounded-md font-semibold transition text-center"
                             :class="
                                 photoCount === cnt
                                     ? 'bg-white text-teal-800 shadow-xs'
@@ -245,7 +245,7 @@ function onExtraFileChange(e) {
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid gap-2" :class="photoCount === 1 ? 'grid-cols-1' : 'grid-cols-2'">
                     <div
                         v-for="slot in visibleSlots"
                         :key="slot.index"

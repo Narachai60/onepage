@@ -314,7 +314,7 @@ async function drawPhotoSlot(canvas, { left, top, width, height, radius, imageUr
 }
 
 /**
- * Draw the Multi-Photo Activity Grid (3, 4, 6, or 8 photos).
+ * Draw the Multi-Photo Activity Grid (1, 2, 3, 4, 6, or 8 photos).
  */
 async function drawPhotoCollageBlock(canvas, { left, top, width, height, photoCount, photos, isLandscape, theme, scaleFactor, isLocked }) {
     const count = PHOTO_COUNT_OPTIONS.includes(photoCount) ? photoCount : 4;
@@ -322,7 +322,16 @@ async function drawPhotoCollageBlock(canvas, { left, top, width, height, photoCo
     const radius = Math.round(14 * scaleFactor);
     const slots = [];
 
-    if (count === 3) {
+    if (count === 1) {
+        slots.push({ left, top, width, height, label: 'รูปภาพหลัก' });
+    } else if (count === 2) {
+        const colW = Math.floor((width - photoGap) / 2);
+        const lastW = width - colW - photoGap;
+        slots.push(
+            { left, top, width: colW, height, label: 'รูปที่ 1' },
+            { left: left + colW + photoGap, top, width: lastW, height, label: 'รูปที่ 2' }
+        );
+    } else if (count === 3) {
         if (isLandscape) {
             // 3 equal across on 16:9
             const colW = Math.floor((width - photoGap * 2) / 3);

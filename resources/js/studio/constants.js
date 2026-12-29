@@ -30,7 +30,7 @@ export const ASPECT_RATIOS = [
     },
 ];
 
-export const PHOTO_COUNT_OPTIONS = [3, 4, 6, 8];
+export const PHOTO_COUNT_OPTIONS = [1, 2, 3, 4, 6, 8];
 
 export const NEWSLETTER_BG_URL = '/images/templates/newsletter-bg.jpg';
 
